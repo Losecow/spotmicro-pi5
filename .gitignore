@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+robot/venv/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Camera test output
+*.jpg
+*.png
+!docs/**/*.jpg
+!docs/**/*.png
