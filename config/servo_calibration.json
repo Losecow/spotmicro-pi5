@@ -1,0 +1,114 @@
+{
+  "_note": "index 0~11 = 서보 스티커 번호. 0~5는 보드 0x40, 6~11은 보드 0x41. FL/FR/RL/RR = 앞왼/앞오/뒤왼/뒤오 다리, shoulder/upper/lower = 어깨/허벅지/정강이. 0도 = center_us.",
+  "us_per_deg": 18.2,
+  "servos": {
+    "FL_shoulder": {
+      "index": 0,
+      "board": "0x40",
+      "channel": 0,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "FL_upper": {
+      "index": 1,
+      "board": "0x40",
+      "channel": 1,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "FL_lower": {
+      "index": 2,
+      "board": "0x40",
+      "channel": 2,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "FR_shoulder": {
+      "index": 3,
+      "board": "0x40",
+      "channel": 3,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "FR_upper": {
+      "index": 4,
+      "board": "0x40",
+      "channel": 4,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "FR_lower": {
+      "index": 5,
+      "board": "0x40",
+      "channel": 5,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RL_shoulder": {
+      "index": 6,
+      "board": "0x41",
+      "channel": 0,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RL_upper": {
+      "index": 7,
+      "board": "0x41",
+      "channel": 1,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RL_lower": {
+      "index": 8,
+      "board": "0x41",
+      "channel": 2,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RR_shoulder": {
+      "index": 9,
+      "board": "0x41",
+      "channel": 3,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RR_upper": {
+      "index": 10,
+      "board": "0x41",
+      "channel": 4,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    },
+    "RR_lower": {
+      "index": 11,
+      "board": "0x41",
+      "channel": 5,
+      "center_us": 1500,
+      "direction": 1,
+      "min_deg": -50,
+      "max_deg": 50
+    }
+  }
+}
