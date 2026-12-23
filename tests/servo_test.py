@@ -7,25 +7,27 @@ PCA9685 서보 드라이버로 서보모터 1개를 움직여 보는 예제입�
   라즈베리파이 3번 핀(SDA)  -> PCA9685 SDA
   라즈베리파이 5번 핀(SCL)  -> PCA9685 SCL
   라즈베리파이 6번 핀(GND)  -> PCA9685 GND
-  라즈베리파이 4번 핀(5V)   -> PCA9685 V+
+  UBEC 출력(6V)             -> PCA9685 초록 단자 (빨강 V+, 검정 GND)
   서보모터 -> PCA9685 0번 채널 (주황-노랑, 빨강-빨강, 갈색-검정)
 
-  ※ 라즈베리파이의 5V로 서보에 전원을 주는 방식은 서보 1개를 시험할 때만 사용합니다.
-    여러 개를 움직일 때는 UBEC로 서보 전원을 따로 공급해야 합니다.
+  ※ UBEC가 없으면 라즈베리파이 4번 핀(5V)을 V+에 이어 서보 1개만 시험할 수 있습니다.
+    UBEC를 쓸 때는 4번 핀을 V+에 잇지 않습니다.
 
 [실행]
   source ~/robot/bin/activate
-  python3 servo_test.py
+  python3 servo_test.py          # 0x40 보드 (앞다리)
+  python3 servo_test.py 0x41     # 0x41 보드 (뒷다리)
 
 [사용 방법]
   펄스 폭(µs)을 숫자로 입력하면 서보가 해당 위치로 움직입니다.
   1500은 가운데 위치이며, q를 입력하면 서보의 힘을 풀고 프로그램을 종료합니다.
 """
 
+import sys
 import time
 from smbus2 import SMBus
 
-ADDR = 0x40          # PCA9685의 I2C 주소 (i2cdetect에서 확인한 값)
+ADDR = int(sys.argv[1], 16) if len(sys.argv) > 1 else 0x40   # PCA9685의 I2C 주소
 CH = 0               # 서보를 연결한 채널 번호 (0~15)
 MIN_US = 500         # 입력할 수 있는 최소 펄스 폭 (µs)
 MAX_US = 2500        # 입력할 수 있는 최대 펄스 폭 (µs)
