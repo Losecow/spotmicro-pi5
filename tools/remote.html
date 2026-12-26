@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="SpotMicro">
+<title>SpotMicro 조종</title>
+<style>
+:root{--bg:#15181b;--card:#20252a;--line:#343b42;--ink:#f1f3f4;--mute:#a3adb5;--on:#4cc2ff;--ok:#58d68d;--stop:#e5383b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;background:var(--bg);color:var(--ink);
+ font:16px/1.4 -apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:50px;padding:0 14px;touch-action:none}
+button:disabled{opacity:.35}
+button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#state{font-size:24px;font-weight:700}
+#link{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:14px}
+#link i{width:10px;height:10px;border-radius:50%;background:var(--stop)}
+#link.ok i{background:var(--ok)}
+#info{display:flex;gap:18px;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+#info b{color:var(--ink);font-weight:600}
+#msg{background:#4a2a12;border-radius:12px;padding:10px 14px;font-size:15px}
+#msg:empty{display:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs button[aria-selected=true]{border-color:var(--on);color:var(--on)}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+section[hidden]{display:none}
+#walk:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,clamp(58px,12.5vh,104px));gap:10px}
+#walk button{font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#walk svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+button.held{background:var(--on);border-color:var(--on);color:#06202e}
+#pose:not([hidden]){display:flex;flex-direction:column;gap:14px}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pads p{margin:0 0 6px;text-align:center;color:var(--mute);font-size:14px}
+.pad{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:var(--card);border:1px solid var(--line);touch-action:none}
+.pad i{position:absolute;left:50%;top:50%;width:36%;height:36%;margin:-18%;border-radius:50%;background:var(--mute)}
+.pad.held i{background:var(--on)}
+.off{opacity:.35}
+@media (max-height:620px){body{gap:8px}#walk svg{width:24px;height:24px}#walk button{font-size:15px}#freeze{min-height:54px}.pads{max-width:300px;margin:0 auto;width:100%}}
+#freeze{background:var(--stop);border-color:var(--stop);color:#fff;min-height:68px;font-size:21px}
+</style>
+</head>
+<body>
+<header><div id="state" role="status">연결하는 중</div><div id="link"><i></i><span>끊김</span></div></header>
+<div id="info"><span>방향 <b id="heading">-</b></span><span>기울기 <b id="tilt">-</b></span></div>
+<div id="msg" role="alert"></div>
+<div class="row"><button id="rise">일어서기</button><button id="lie">엎드려서 끄기</button></div>
+<div class="row tabs" role="tablist"><button role="tab" id="tab-walk" aria-selected="true">걷기</button><button role="tab" id="tab-pose" aria-selected="false">자세</button></div>
+<main>
+ <section id="walk">
+  <span></span><button data-drive="1,0"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg>앞으로</button><span></span>
+  <button data-drive="0,1"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.6 11A8 8 0 1 1 6 17.5"/></svg>왼쪽 돌기</button><span></span>
+  <button data-drive="0,-1"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M19.4 11A8 8 0 1 0 18 17.5"/></svg>오른쪽 돌기</button>
+  <span></span><button data-drive="-1,0"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg>뒤로</button><span></span>
+ </section>
+ <section id="pose" hidden>
+  <div class="pads">
+   <div><p>기울이기</p><div class="pad" data-pad="lean"><i></i></div></div>
+   <div><p>몸 옮기기</p><div class="pad" data-pad="move"><i></i></div></div>
+  </div>
+  <button id="sit">앉기</button>
+ </section>
+</main>
+<button id="freeze">비상 정지</button>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NAMES={off:'꺼짐',glide:'자세 바꾸는 중',stand:'서 있음',walk:'걷는 중',settle:'멈추는 중',gather:'발 모으는 중',sit:'앉아 있음',frozen:'비상 정지'};
+const id=Math.random().toString(36).slice(2)+Date.now().toString(36);
+const cmd={drive:[0,0],lean:[0,0],move:[0,0]};
+let seq=0, count=0, act=null, state=null, driver=true, lastOk=0;
+
+function press(name){act={n:++count,name};}
+function clearAll(){
+  for(const k in cmd)cmd[k]=[0,0];
+  $$('.held').forEach(e=>e.classList.remove('held'));
+  $$('.pad i').forEach(e=>e.style.transform='');
+}
+async function send(){
+  const sent=act, stop=new AbortController(), timer=setTimeout(()=>stop.abort(),700);
+  try{
+    const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,
+      body:JSON.stringify({id,seq:++seq,...cmd,act:sent})});
+    if(!r.ok)throw 0;
+    const s=await r.json(); lastOk=performance.now();
+    if(sent&&s.ack>=sent.n&&act===sent)act=null;
+    show(s);
+  }catch(e){}
+  clearTimeout(timer);
+}
+async function loop(){
+  for(;;){
+    await send();
+    const linked=performance.now()-lastOk<800;
+    $('#link').classList.toggle('ok',linked);
+    $('#link span').textContent=linked?(driver?'연결됨':'다른 기기가 조종 중'):'끊김';
+    if(!linked){$('#state').textContent='연결이 끊겼어요';state=null;lock();}
+    await new Promise(r=>setTimeout(r,120));
+  }
+}
+function show(s){
+  state=s.state; driver=s.driver;
+  $('#state').textContent=NAMES[state]||state;
+  $('#heading').textContent=(s.heading>0?'왼쪽 ':s.heading<0?'오른쪽 ':'')+Math.abs(s.heading).toFixed(0)+'°';
+  $('#tilt').textContent=s.tilt==null?'-':s.tilt.toFixed(0)+'°';
+  if($('#msg').textContent!==s.message)$('#msg').textContent=s.message;
+  lock();
+}
+function lock(){
+  const up=state&&driver, moving=['stand','walk','settle','gather'].includes(state);
+  $('#rise').textContent=state==='frozen'||state==='sit'?'다시 서기':'일어서기';
+  $('#rise').disabled=!(up&&['off','frozen','sit'].includes(state));
+  $('#lie').disabled=!(up&&['stand','sit'].includes(state));
+  $('#sit').disabled=!(up&&state==='stand');
+  $$('#walk button').forEach(b=>b.disabled=!(up&&(moving||b.classList.contains('held'))));
+  $$('.pad').forEach(p=>p.classList.toggle('off',!(up&&(state==='stand'||state==='gather'))));
+}
+$('#rise').onclick=()=>press(state==='off'?'rise':'stand_up');
+$('#lie').onclick=()=>press('lie');
+$('#sit').onclick=()=>press('sit');
+$('#freeze').addEventListener('pointerdown',()=>{clearAll();press('freeze');send();});
+
+for(const b of $$('#walk button')){
+  const up=()=>{if(b.classList.contains('held')){b.classList.remove('held');cmd.drive=[0,0];}};
+  b.addEventListener('pointerdown',e=>{
+    if(b.disabled)return;
+    $$('#walk .held').forEach(x=>x.classList.remove('held'));
+    b.setPointerCapture(e.pointerId); b.classList.add('held'); cmd.drive=b.dataset.drive.split(',').map(Number);
+  });
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up);
+}
+for(const p of $$('.pad')){
+  const knob=p.firstElementChild, key=p.dataset.pad; let finger=null;
+  const move=e=>{
+    if(e.pointerId!==finger)return;
+    const r=p.getBoundingClientRect(), R=r.width/2; let x=(e.clientX-r.left-R)/(R*.64), y=(e.clientY-r.top-R)/(R*.64);
+    const d=Math.hypot(x,y); if(d>1){x/=d;y/=d;}
+    knob.style.transform=`translate(${x*R*.64}px,${y*R*.64}px)`; cmd[key]=[+(-y).toFixed(2),+x.toFixed(2)];
+  };
+  const up=e=>{if(e.pointerId!==finger)return;finger=null;p.classList.remove('held');knob.style.transform='';cmd[key]=[0,0];};
+  p.addEventListener('pointerdown',e=>{if(p.classList.contains('off'))return;finger=e.pointerId;p.setPointerCapture(finger);p.classList.add('held');move(e);});
+  p.addEventListener('pointermove',move);
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])p.addEventListener(t,up);
+}
+for(const t of ['walk','pose'])$('#tab-'+t).onclick=()=>{
+  clearAll();
+  for(const o of ['walk','pose']){$('#'+o).hidden=o!==t;$('#tab-'+o).setAttribute('aria-selected',o===t);}
+};
+/* 컴퓨터 키보드: 화살표 = 이동, 스페이스 = 비상 정지 */
+const KEYS={ArrowUp:0,ArrowLeft:1,ArrowRight:2,ArrowDown:3}; let key=null;
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat){clearAll();press('freeze');send();}return;}
+  if(!(e.key in KEYS))return; e.preventDefault();
+  const b=$$('#walk button')[KEYS[e.key]];
+  if(e.repeat||b.disabled||$('#walk').hidden)return;
+  $$('#walk .held').forEach(x=>x.classList.remove('held'));
+  key=e.key; b.classList.add('held'); cmd.drive=b.dataset.drive.split(',').map(Number);
+});
+addEventListener('keyup',e=>{if(e.key===key){key=null;$$('#walk .held').forEach(x=>x.classList.remove('held'));cmd.drive=[0,0];}});
+/* 화면을 떠나면 바로 멈춥니다. */
+addEventListener('blur',clearAll);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearAll();send();}});
+for(const t of ['contextmenu','gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault());
+lock(); loop();
+</script>
+</body>
+</html>
