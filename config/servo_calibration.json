@@ -96,7 +96,7 @@
       "index": 10,
       "board": "0x40",
       "channel": 4,
-      "center_us": 1410,
+      "center_us": 1360,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50
@@ -105,7 +105,7 @@
       "index": 11,
       "board": "0x40",
       "channel": 5,
-      "center_us": 1800,
+      "center_us": 1770,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50
