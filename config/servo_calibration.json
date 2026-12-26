@@ -6,7 +6,7 @@
       "index": 0,
       "board": "0x41",
       "channel": 0,
-      "center_us": 1600,
+      "center_us": 1530,
       "direction": -1,
       "min_deg": -50,
       "max_deg": 50
@@ -15,7 +15,7 @@
       "index": 1,
       "board": "0x41",
       "channel": 1,
-      "center_us": 1450,
+      "center_us": 1440,
       "direction": -1,
       "min_deg": -50,
       "max_deg": 50
@@ -24,7 +24,7 @@
       "index": 2,
       "board": "0x41",
       "channel": 2,
-      "center_us": 1500,
+      "center_us": 1260,
       "direction": -1,
       "min_deg": -50,
       "max_deg": 50
@@ -42,7 +42,7 @@
       "index": 4,
       "board": "0x41",
       "channel": 4,
-      "center_us": 1500,
+      "center_us": 1370,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50
@@ -51,7 +51,7 @@
       "index": 5,
       "board": "0x41",
       "channel": 5,
-      "center_us": 1500,
+      "center_us": 1690,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50
@@ -69,7 +69,7 @@
       "index": 7,
       "board": "0x40",
       "channel": 1,
-      "center_us": 1500,
+      "center_us": 1470,
       "direction": -1,
       "min_deg": -50,
       "max_deg": 50
@@ -78,7 +78,7 @@
       "index": 8,
       "board": "0x40",
       "channel": 2,
-      "center_us": 1750,
+      "center_us": 1420,
       "direction": -1,
       "min_deg": -50,
       "max_deg": 50
@@ -96,7 +96,7 @@
       "index": 10,
       "board": "0x40",
       "channel": 4,
-      "center_us": 1550,
+      "center_us": 1410,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50
@@ -105,7 +105,7 @@
       "index": 11,
       "board": "0x40",
       "channel": 5,
-      "center_us": 1500,
+      "center_us": 1800,
       "direction": 1,
       "min_deg": -50,
       "max_deg": 50

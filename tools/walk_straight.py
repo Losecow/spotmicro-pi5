@@ -92,15 +92,30 @@ def clamp(v, limit):
     return max(-limit, min(limit, v))
 
 
+class SignalLost(SystemExit):
+    """서보 보드에 명령이 전달되지 않을 때 프로그램을 끝냅니다."""
+
+
+LOST_S = 0.5       # 이 시간 동안 한 보드가 계속 응답하지 않으면 신호가 끊긴 것으로 봅니다.
+last_ok = {}
+
+
 def send(servos, angles):
     for name, deg in angles.items():
+        board = servos.servos[name]["board"]
+        last_ok.setdefault(board, time.monotonic())
         try:
             servos.set_angle(name, deg)
-        except OSError:
-            pass                      # 한 번 놓쳐도 0.02초 뒤에 다시 보냅니다.
+            last_ok[board] = time.monotonic()
+        except OSError as e:          # 한두 번 놓친 것은 다음 명령으로 넘어갑니다.
+            lost = time.monotonic() - last_ok[board]
+            if lost > LOST_S:
+                raise SignalLost(f"\n서보 보드 {board} 신호가 {lost:.1f}초 동안 끊겼습니다 ({name}: {e}).\n"
+                                 "로봇을 받치고 UBEC를 끈 뒤 i2cdetect -y 1 로 확인하세요.") from None
 
 
 def stand(servos):
+    last_ok.clear()
     for name in servos.servos:
         send(servos, {name: 0})
         time.sleep(0.1)
@@ -124,6 +139,7 @@ def walk(sensor, servos, args):
     stand(servos)
     input("바닥에 내려놓고 손을 뗀 뒤 엔터 (1초 동안 건드리지 마세요): ")
     sensor.reset()
+    last_ok.clear()
     total = 0.0
     start = last = time.monotonic()
     next_print = 0.0
@@ -152,6 +168,7 @@ def walk(sensor, servos, args):
             next_print += 0.5
         time.sleep(0.01)
     print(f"끝: 방향 {sensor.yaw:+.1f}도")
+    last_ok.clear()
     send(servos, {name: 0 for name in servos.servos})
     input("로봇을 손으로 받쳤으면 엔터 (힘이 풀립니다): ")
 
