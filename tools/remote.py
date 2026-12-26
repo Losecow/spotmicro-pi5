@@ -11,6 +11,7 @@ import json
 import math
 import signal
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -19,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests")]
+from robot.camera import Camera, camera_command  # noqa: E402
 from robot.motion import DT, FORWARD_SPEED, TURN_SPEED, Motion, clamp  # noqa: E402
 
 PAGE = Path(__file__).with_name("remote.html")
@@ -27,7 +29,7 @@ DRIVER_FREE_S = 2.0        # 조종하던 기기가 이만큼 조용하면 다�
 BOARD_LOST_S = 0.5         # 서보 보드가 이만큼 응답하지 않으면 멈춥니다.
 FALL_DEG, FALL_S = 45.0, 0.3
 HEADING_KP, HEADING_MAX = 2.0, 4.0   # 똑바로 걸을 때 방향을 되돌리는 세기와 한계 (도/s)
-ACTIONS = ("rise", "sit", "lie", "stand_up", "freeze")
+ACTIONS = ("rise", "sit", "lie", "stand_up", "freeze", "shutdown")
 
 
 def say(text):
@@ -94,20 +96,37 @@ class Handler(BaseHTTPRequestHandler):
     disable_nagle_algorithm = True
     timeout = 30
     remote = None
+    camera = None
 
-    def _send(self, body, kind, code=200):
+    def _send(self, body, kind, code=200, **headers):
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in headers.items():
+            self.send_header(name.replace("_", "-"), value)
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path.startswith("/frame.jpg?"):
+            self._send_frame()
         else:
             self._send(b"", "text/plain", 404)
+
+    def _send_frame(self):
+        """가장 새 사진 한 장을 보냅니다. 폰이 받고 나서 다음 장을 달라고 하므로 조종 신호가 밀리지 않습니다."""
+        try:
+            after = int(self.path.split("?", 1)[1])
+        except ValueError:
+            after = 0
+        found = self.camera.get(after)
+        if found:
+            self._send(found[1], "image/jpeg", X_Frame=str(found[0]))
+        else:
+            self._send(self.camera.error.encode(), "text/plain; charset=utf-8", 503)
 
     def do_POST(self):
         try:
@@ -240,7 +259,21 @@ class Controller:
         self.stood = self.fallen = 0.0
         self.powered = False
 
+    def shut_down_pi(self):
+        """파이 전원을 끕니다. 로봇이 힘을 푼 상태에서만 됩니다."""
+        if self.motion.state != "off":
+            return
+        if isinstance(self.output, FakeOutput):
+            self.message = "시험 중이라 끄지 않았어요."
+            return
+        result = subprocess.run(["sudo", "-n", "systemctl", "poweroff"], capture_output=True, timeout=5)
+        self.message = ("파이를 끄는 중이에요. 초록 불이 꺼지면 배터리를 빼세요." if result.returncode == 0
+                        else "파이를 끄지 못했어요. 터미널에서 sudo poweroff를 쓰세요.")
+
     def act(self, name):
+        if name == "shutdown":
+            self.shut_down_pi()
+            return
         done = getattr(self.motion, name)()
         if name == "rise" and done:
             self.message = ""
@@ -336,14 +369,17 @@ def main():
     p = argparse.ArgumentParser(description="웹으로 로봇 조종")
     p.add_argument("--fake", action="store_true", help="로봇 없이 화면만 시험")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--rotate", type=int, choices=(0, 180), default=180, help="카메라 화면이 뒤집혀 보이면 180")
     args = p.parse_args()
 
     Handler.remote = remote = Remote()
+    Handler.camera = camera = Camera(camera_command(640, 360, 15, args.rotate))
     try:
         server = Server(("", args.port), Handler)
     except OSError:
-        raise SystemExit(f"{args.port}번 포트를 이미 쓰고 있습니다. 조종 프로그램이 켜져 있는지 확인하세요.\n"
-                         "끄려면: pkill -f tools/remote.py")
+        raise SystemExit(f"{args.port}번 포트를 이미 쓰고 있습니다. 조종 프로그램이 이미 켜져 있습니다.\n"
+                         "자동 실행을 멈추려면: sudo systemctl stop spotmicro\n"
+                         "직접 켠 것을 끄려면: pkill -f tools/remote.py")
 
     stop = threading.Event()
 
@@ -382,6 +418,7 @@ def main():
             output.close()
         if bus:
             bus.close()
+        camera.close()
         server.server_close()
     say("껐습니다.")
 

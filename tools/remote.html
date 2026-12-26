@@ -22,15 +22,21 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #link{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:14px}
 #link i{width:10px;height:10px;border-radius:50%;background:var(--stop)}
 #link.ok i{background:var(--ok)}
-#info{display:flex;gap:18px;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
-#info b{color:var(--ink);font-weight:600}
+#view{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0c0e10;border:1px solid var(--line)}
+#view img{width:100%;height:100%;object-fit:cover;display:block}
+#view img:not([src]){visibility:hidden}
+#cam{position:absolute;inset:0;display:grid;place-items:center;padding:0 40px;text-align:center;color:var(--mute);font-size:15px}
+#cam:empty{display:none}
+#info{position:absolute;left:10px;bottom:10px;display:flex;gap:12px;padding:5px 10px;border-radius:8px;background:rgb(12 14 16/.72);font-size:14px;font-variant-numeric:tabular-nums}
+#info b{font-weight:600}
+#camkey{position:absolute;right:8px;top:8px;min-height:44px;font-size:14px;background:rgb(12 14 16/.72)}
 #msg{background:#4a2a12;border-radius:12px;padding:10px 14px;font-size:15px}
 #msg:empty{display:none}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tabs button[aria-selected=true]{border-color:var(--on);color:var(--on)}
 main{flex:1;display:flex;flex-direction:column;justify-content:center}
 section[hidden]{display:none}
-#walk:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,clamp(58px,12.5vh,104px));gap:10px}
+#walk:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(64px,12vh,112px);gap:10px}
 #walk button{font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 #walk svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 button.held{background:var(--on);border-color:var(--on);color:#06202e}
@@ -41,22 +47,35 @@ button.held{background:var(--on);border-color:var(--on);color:#06202e}
 .pad i{position:absolute;left:50%;top:50%;width:36%;height:36%;margin:-18%;border-radius:50%;background:var(--mute)}
 .pad.held i{background:var(--on)}
 .off{opacity:.35}
-@media (max-height:620px){body{gap:8px}#walk svg{width:24px;height:24px}#walk button{font-size:15px}#freeze{min-height:54px}.pads{max-width:300px;margin:0 auto;width:100%}}
+#pose .pads{width:min(100%,46vh);margin:0 auto}
+@media (max-height:700px){body{gap:9px;padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}button{min-height:46px}#state{font-size:21px}#walk svg{width:26px;height:26px}#walk button{font-size:15px;gap:2px}#pose{gap:9px}#freeze{min-height:56px}}
+@media (max-height:600px) and (orientation:portrait){#view{aspect-ratio:auto;height:21vh}}
+@media (orientation:landscape) and (max-height:520px){
+ body{max-width:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto;column-gap:16px;height:100dvh;
+  padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+ header,#msg,.row,main{grid-column:2}
+ #view{grid-column:1;grid-row:1/6;align-self:center;aspect-ratio:16/9;max-height:100%}
+ #freeze{grid-column:1;grid-row:6}
+ main{grid-row:5/7}
+ #walk:not([hidden]){grid-auto-rows:minmax(60px,1fr)}
+ #pose .pads{width:min(100%,64vh)}
+}
 #freeze{background:var(--stop);border-color:var(--stop);color:#fff;min-height:68px;font-size:21px}
 </style>
 </head>
 <body>
 <header><div id="state" role="status">연결하는 중</div><div id="link"><i></i><span>끊김</span></div></header>
-<div id="info"><span>방향 <b id="heading">-</b></span><span>기울기 <b id="tilt">-</b></span></div>
+<div id="view"><img id="shot" alt="로봇 앞 카메라 화면"><div id="cam">카메라 켜는 중</div>
+ <div id="info"><span>방향 <b id="heading">-</b></span><span>기울기 <b id="tilt">-</b></span></div><button id="camkey">화면 끄기</button></div>
 <div id="msg" role="alert"></div>
-<div class="row"><button id="rise">일어서기</button><button id="lie">엎드려서 끄기</button></div>
+<div class="row"><button id="rise">일어서기</button><button id="lie">엎드리기</button></div>
 <div class="row tabs" role="tablist"><button role="tab" id="tab-walk" aria-selected="true">걷기</button><button role="tab" id="tab-pose" aria-selected="false">자세</button></div>
 <main>
  <section id="walk">
   <span></span><button data-drive="1,0"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg>앞으로</button><span></span>
-  <button data-drive="0,1"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.6 11A8 8 0 1 1 6 17.5"/></svg>왼쪽 돌기</button><span></span>
+  <button data-drive="0,1"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.6 11A8 8 0 1 1 6 17.5"/></svg>왼쪽 돌기</button>
+  <button data-drive="-1,0"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg>뒤로</button>
   <button data-drive="0,-1"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M19.4 11A8 8 0 1 0 18 17.5"/></svg>오른쪽 돌기</button>
-  <span></span><button data-drive="-1,0"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg>뒤로</button><span></span>
  </section>
  <section id="pose" hidden>
   <div class="pads">
@@ -114,13 +133,19 @@ function lock(){
   const up=state&&driver, moving=['stand','walk','settle','gather'].includes(state);
   $('#rise').textContent=state==='frozen'||state==='sit'?'다시 서기':'일어서기';
   $('#rise').disabled=!(up&&['off','frozen','sit'].includes(state));
-  $('#lie').disabled=!(up&&['stand','sit'].includes(state));
+  $('#lie').disabled=!(up&&['off','stand','sit'].includes(state));
+  $('#lie').textContent=state!=='off'?'엎드리기':performance.now()<sure?'한 번 더 누르기':'파이 끄기';
   $('#sit').disabled=!(up&&state==='stand');
   $$('#walk button').forEach(b=>b.disabled=!(up&&(moving||b.classList.contains('held'))));
   $$('.pad').forEach(p=>p.classList.toggle('off',!(up&&(state==='stand'||state==='gather'))));
 }
 $('#rise').onclick=()=>press(state==='off'?'rise':'stand_up');
-$('#lie').onclick=()=>press('lie');
+let sure=0;
+$('#lie').onclick=()=>{
+  if(state!=='off'){press('lie');return;}
+  if(performance.now()<sure){sure=0;press('shutdown');}else{sure=performance.now()+3000;setTimeout(lock,3050);}
+  lock();
+};
 $('#sit').onclick=()=>press('sit');
 $('#freeze').addEventListener('pointerdown',()=>{clearAll();press('freeze');send();});
 
@@ -151,7 +176,7 @@ for(const t of ['walk','pose'])$('#tab-'+t).onclick=()=>{
   for(const o of ['walk','pose']){$('#'+o).hidden=o!==t;$('#tab-'+o).setAttribute('aria-selected',o===t);}
 };
 /* 컴퓨터 키보드: 화살표 = 이동, 스페이스 = 비상 정지 */
-const KEYS={ArrowUp:0,ArrowLeft:1,ArrowRight:2,ArrowDown:3}; let key=null;
+const KEYS={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3}; let key=null;
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat){clearAll();press('freeze');send();}return;}
   if(!(e.key in KEYS))return; e.preventDefault();
@@ -163,6 +188,25 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.key===key){key=null;$$('#walk .held').forEach(x=>x.classList.remove('held'));cmd.drive=[0,0];}});
 /* 화면을 떠나면 바로 멈춥니다. */
 addEventListener('blur',clearAll);
+/* 카메라: 한 장을 다 받은 뒤 다음 장을 부탁합니다. */
+let camOn=true, frame=0, url=null;
+$('#camkey').onclick=()=>{camOn=!camOn;$('#camkey').textContent=camOn?'화면 끄기':'화면 켜기';$('#cam').textContent=camOn?'카메라 켜는 중':'화면을 껐어요';if(!camOn)$('#shot').removeAttribute('src');};
+async function watch(){
+  for(;;){
+    if(!camOn||document.hidden){await new Promise(r=>setTimeout(r,300));continue;}
+    const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),4000);
+    try{
+      const r=await fetch('/frame.jpg?'+frame,{signal:stop.signal});
+      if(r.ok){
+        const pic=URL.createObjectURL(await r.blob()); frame=+r.headers.get('X-Frame');
+        if(camOn){$('#shot').src=pic;$('#cam').textContent='';}
+        if(url)URL.revokeObjectURL(url); url=pic;
+      }else{const why=await r.text();if(camOn){$('#cam').textContent=why||'카메라 켜는 중';$('#shot').removeAttribute('src');}await new Promise(r=>setTimeout(r,1000));}
+    }catch(e){if(camOn){$('#cam').textContent='화면이 끊겼어요';$('#shot').removeAttribute('src');}frame=0;await new Promise(r=>setTimeout(r,800));}
+    clearTimeout(timer);
+  }
+}
+watch();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearAll();send();}});
 for(const t of ['contextmenu','gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault());
 lock(); loop();
