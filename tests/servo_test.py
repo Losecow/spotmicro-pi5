@@ -15,8 +15,8 @@ PCA9685 서보 드라이버로 서보모터 1개를 움직여 보는 예제입�
 
 [실행]
   source ~/robot/bin/activate
-  python3 servo_test.py          # 0x40 보드 (앞다리)
-  python3 servo_test.py 0x41     # 0x41 보드 (뒷다리)
+  python3 servo_test.py          # 0x40 보드 (뒷다리)
+  python3 servo_test.py 0x41     # 0x41 보드 (앞다리)
 
 [사용 방법]
   펄스 폭(µs)을 숫자로 입력하면 서보가 해당 위치로 움직입니다.

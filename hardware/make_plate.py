@@ -21,8 +21,8 @@ PIN_D_PI, PIN_D_PCA = 2.3, 2.6          # Pi holes 2.7; PCA9685 holes measured j
 
 # ---- component placement (centre x, y, size along x, size along y, rotated?) ----
 PI = dict(c=(-18.5, -24.0), size=(85, 56))            # ports face +x (tail)
-PCA1 = dict(c=(-29.75, 21.7), size=(62.5, 25.4))      # 0x40, front legs
-PCA2 = dict(c=(42.7, 10.25), size=(25.4, 62.5))       # 0x41, rear legs, turned 90 deg
+PCA1 = dict(c=(-29.75, 21.7), size=(62.5, 25.4))      # PCA9685, head side
+PCA2 = dict(c=(42.7, 10.25), size=(25.4, 62.5))       # PCA9685, tail side, turned 90 deg
 IMU = dict(c=(14.15, 27.35), size=(20.3, 26.7))       # BNO055, turned 90 deg, taped
 
 def holes_pi():
